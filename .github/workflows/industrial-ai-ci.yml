@@ -26,4 +26,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -e .
       - run: python -m unittest discover -s tests -v
-      - run: industrial-ai --baseline examples/healthy.csv --input examples/monitoring.csv --sensor temperature=0.1 --sensor vibration=0.01
+      - name: Smoke-test the distributable wheel
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir dist
+          python -m venv wheel-smoke
+          wheel-smoke/bin/python -m pip install --no-deps dist/*.whl
+          wheel-smoke/bin/industrial-ai --baseline examples/healthy.csv --input examples/monitoring.csv --sensor temperature=0.1 --sensor vibration=0.01 > wheel-output.jsonl
+          wheel-smoke/bin/python -c 'import json; from pathlib import Path; flags = [json.loads(row)["anomalous"] for row in Path("wheel-output.jsonl").read_text().splitlines()]; assert flags == [False, False, True, True], flags'

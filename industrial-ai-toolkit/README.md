@@ -40,3 +40,7 @@ For a measured, reproducible example, see [AI4I benchmark and model comparison](
 ### Make a first contribution
 
 Try the examples above, then browse the repository's [beginner-friendly contribution tasks](https://github.com/10amr/industrial-ai-python-labs/contribute). A small synthetic fixture and a reproducible test are more helpful than uploading operational data. See [Contributing](CONTRIBUTING.md) for what to include.
+
+If you try the toolkit independently, use the repository's **Reproduction
+feedback** issue template to share the exact command and what happened. Use
+synthetic or redistributable examples only.
