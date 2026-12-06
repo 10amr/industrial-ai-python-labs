@@ -33,3 +33,39 @@ The toolkit flagged 84 records and missed 30 of the 39 labeled failures. This
 result is a reproducibility baseline, not evidence that the method is useful
 as a standalone alarm or that it predicts failures in advance. The data are
 synthetic, sequential by observation ID, and not redistributed here.
+
+## Supervised comparison: 2026-12-06
+
+From the toolkit directory, using Python 3.12:
+
+```bash
+python3.12 -m venv .venv-ai4i
+.venv-ai4i/bin/python -m pip install -e . -r benchmarks/requirements-ai4i-py312.txt
+.venv-ai4i/bin/python benchmarks/ai4i_compare.py /path/to/ai4i2020.csv
+```
+
+The dependency list reproduces the recorded Linux x86-64 environment; the core
+toolkit requires none of these additional libraries. Download the original
+CSV from the [UCI dataset page](https://doi.org/10.24432/C5HS5C) (CC BY 4.0).
+Check the reported SHA-256 against the baseline above.
+
+Random Forest used the five physical measurements and training-block labels.
+It did not use observation IDs, product types, failure-mode flags or target as
+features. Both detectors calibrated separate cutoffs on healthy observations
+only (strictly above the 95th percentile). The comparison scores the same
+2,000 observations as the published baseline; no threshold is fitted to their
+data. Two runs returned byte-identical JSON in the recorded environment.
+
+| Method | TP | FP | FN | Precision | Recall | F1 | False positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Median/MAD | 9 | 75 | 30 | 10.71% | 23.08% | 0.1463 | 3.82% |
+| Random Forest | 30 | 77 | 9 | 28.04% | 76.92% | 0.4110 | 3.93% |
+
+Random Forest average precision was 0.6171. It detected 21 more labeled failures
+with two more false alerts, but needs labeled examples while the baseline does
+not. Alert thresholds match the *calibration rule*, not the exact test false
+positive rate. The previously examined held-out block makes this an exploratory
+comparison, not an independent confirmation. The measurements are from the
+same synthetic observation as the failure labels, so this is not early-warning
+or industrial field performance. Validate on new, preferably measured data
+before operational use.
