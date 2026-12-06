@@ -6,6 +6,21 @@ A small educational Python toolkit for explainable industrial sensor anomaly det
 
 Python 3.10+.
 
+**Try without cloning:** download the wheel and `SHA256SUMS.txt` from the
+[v0.1.0 preview](https://github.com/10amr/industrial-ai-python-labs/releases/tag/v0.1.0).
+From the download folder, verify the checksum (`sha256sum -c SHA256SUMS.txt`
+on Linux), then install and check the command:
+
+```bash
+python -m pip install ./industrial_ai_labs_toolkit-0.1.0-py3-none-any.whl
+industrial-ai --help
+```
+
+The wheel contains the toolkit only. Use the source checkout below for the
+example CSV files, benchmark scripts, and tests.
+
+**Try from source:**
+
 ```bash
 cd industrial-ai-toolkit
 python -m pip install -e .
