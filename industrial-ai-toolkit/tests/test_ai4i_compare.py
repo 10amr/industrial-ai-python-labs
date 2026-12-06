@@ -31,3 +31,20 @@ class ComparisonTests(unittest.TestCase):
     def test_requires_finite_inputs(self):
         with self.assertRaisesRegex(ValueError, "finite"):
             benchmark.features(dict.fromkeys(benchmark.FLOORS, "NaN"))
+
+
+    def test_failure_mode_report_counts_overlap_and_label_disagreement(self):
+        def row(label, **bits):
+            return dict(dict.fromkeys(("TWF", "HDF", "PWF", "OSF", "RNF"), 0),
+                        **{benchmark.TARGET: label}, **bits)
+
+        report = benchmark.failure_mode_report(
+            [row(1, TWF=1, HDF=1), row(1, TWF=1), row(1), row(0, RNF=1)],
+            [True, False, True, True],
+        )
+        self.assertEqual(report["modes"]["TWF"], {"labeled": 2, "detected": 1, "recall": .5})
+        self.assertEqual(report["modes"]["HDF"]["detected"], 1)
+        self.assertEqual(report["modes"]["unclassified"]["detected"], 1)
+        self.assertIsNone(report["modes"]["RNF"]["recall"])
+        self.assertEqual(report["labeled_failures_with_multiple_modes"], 1)
+        self.assertEqual(report["nonfailure_labels_with_mode_indicator"], 1)

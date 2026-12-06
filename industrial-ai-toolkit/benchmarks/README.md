@@ -69,3 +69,27 @@ comparison, not an independent confirmation. The measurements are from the
 same synthetic observation as the failure labels, so this is not early-warning
 or industrial field performance. Validate on new, preferably measured data
 before operational use.
+
+### Held-out failure modes
+
+Add `--failure-modes` to the comparison command to report each original
+indicator's labeled count, detected count and recall at the unchanged cutoffs.
+Indicators are used only for reporting. Four labeled observations in the
+held-out block had multiple flags, so per-mode counts cannot be added to get
+the total. Labeled failures with no mode flag appear under `unclassified`;
+mode flags on healthy labels are counted separately. Empty modes return null
+recall.
+
+| Failure mode | Labeled | Median/MAD detected | Random Forest detected |
+| --- | ---: | ---: | ---: |
+| Tool wear | 10 | 2 | 3 |
+| Heat dissipation | 0 | 0 | 0 |
+| Power | 10 | 7 | 10 |
+| Overstrain | 21 | 2 | 21 |
+| Random | 0 | 0 | 0 |
+| Unclassified | 2 | 0 | 0 |
+
+No heat-dissipation or random failures appeared in this block, so there is no
+evidence of performance on either mode. The strongest observed gain was for
+synthetic overstrain; tool-wear recall remains low. Aggregate metrics and
+thresholds were identical with and without the reporting flag.

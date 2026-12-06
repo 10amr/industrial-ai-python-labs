@@ -36,3 +36,7 @@ Both CSV files must have unique, nonblank headers and at least one observation. 
 See the [roadmap](ROADMAP.md) for what is implemented and what remains unvalidated.
 
 For a measured, reproducible example, see [AI4I benchmark and model comparison](benchmarks/README.md). The Random Forest experiment is optional and does not change the default detector or CLI.
+
+### Make a first contribution
+
+Try the examples above, then browse the repository's [beginner-friendly contribution tasks](https://github.com/10amr/industrial-ai-python-labs/contribute). A small synthetic fixture and a reproducible test are more helpful than uploading operational data. See [Contributing](CONTRIBUTING.md) for what to include.

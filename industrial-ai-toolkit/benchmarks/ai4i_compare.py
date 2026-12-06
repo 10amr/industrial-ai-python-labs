@@ -7,7 +7,7 @@ import json
 from math import ceil, isfinite
 from pathlib import Path
 
-from ai4i import FLOORS, TARGET, evaluate
+from ai4i import FLOORS, TARGET, evaluate, failure_mode_report
 
 
 def features(row):
@@ -49,12 +49,12 @@ def summarize(labels, scores, healthy_calibration_scores):
     }
 
 
-def compare(rows):
+def compare(rows, *, include_failure_modes=False):
     import sklearn
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import average_precision_score
 
-    baseline = evaluate(rows)
+    baseline = evaluate(rows, include_failure_modes=include_failure_modes)
     rows = sorted(rows, key=lambda row: int(row["UDI"]))
     a, b = len(rows) * 6 // 10, len(rows) * 8 // 10
     labels = [int(row[TARGET]) for row in rows]
@@ -72,7 +72,7 @@ def compare(rows):
     random_forest["average_precision"] = (
         float(average_precision_score(labels[b:], test_scores)) if any(labels[b:]) else None
     )
-    return {
+    result = {
         "dataset": "UCI AI4I 2020 (synthetic)",
         "task": "Retrospective screening; exploratory reuse of the baseline test block",
         "features": list(FLOORS),
@@ -86,17 +86,25 @@ def compare(rows):
         "scikit_learn": sklearn.__version__,
         "random_state": 42,
     }
+    if include_failure_modes:
+        result["median_mad"]["failure_modes"] = baseline["failure_modes"]
+        result["random_forest"]["failure_modes"] = failure_mode_report(
+            rows[b:], test_scores > random_forest["threshold"]
+        )
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", type=Path)
-    path = parser.parse_args().csv_path
+    parser.add_argument("--failure-modes", action="store_true", help="Report held-out recall by mode")
+    args = parser.parse_args()
+    path = args.csv_path
     raw = path.read_bytes()
     try:
         rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
-        result = compare(rows)
-    except (ValueError, KeyError) as exc:
+        result = compare(rows, include_failure_modes=args.failure_modes)
+    except (ValueError, TypeError, KeyError) as exc:
         parser.error(str(exc))
     result["input_sha256"] = hashlib.sha256(raw).hexdigest()
     print(json.dumps(result, indent=2, allow_nan=False))

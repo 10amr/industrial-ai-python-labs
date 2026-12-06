@@ -19,9 +19,38 @@ FLOORS = {
     "Tool wear [min]": 1.0,
 }
 TARGET = "Machine failure"
+MODES = ("TWF", "HDF", "PWF", "OSF", "RNF")
 
 
-def evaluate(rows):
+def failure_mode_report(rows, flags):
+    """Describe alert recall on labeled failures; mode membership can overlap."""
+    counts = dict.fromkeys((*MODES, "unclassified"), 0)
+    detected = counts.copy()
+    multiple_modes = indicator_only = 0
+    for row, flag in zip(rows, flags, strict=True):
+        bits = [int(row[mode]) for mode in MODES]
+        if any(bit not in (0, 1) for bit in bits):
+            raise ValueError("Expected binary AI4I failure mode indicators")
+        active = [mode for mode, bit in zip(MODES, bits) if bit]
+        if int(row[TARGET]) == 0:
+            indicator_only += int(bool(active))
+            continue
+        multiple_modes += int(len(active) > 1)
+        for group in active or ["unclassified"]:
+            counts[group] += 1
+            detected[group] += int(flag)
+    return {
+        "modes": {
+            group: {"labeled": count, "detected": detected[group],
+                    "recall": detected[group] / count if count else None}
+            for group, count in counts.items()
+        },
+        "labeled_failures_with_multiple_modes": multiple_modes,
+        "nonfailure_labels_with_mode_indicator": indicator_only,
+    }
+
+
+def evaluate(rows, *, include_failure_modes=False):
     if len(rows) < 100:
         raise ValueError("At least 100 observations required")
     rows = sorted(rows, key=lambda row: int(row["UDI"]))
@@ -45,8 +74,11 @@ def evaluate(rows):
     # Empirical 95th percentile, determined only from healthy calibration data.
     threshold = scores[ceil(0.95 * len(scores)) - 1]
     tp = fp = tn = fn = 0
+    flags = []
     for row, y in zip(rows[b:], labels[b:]):
         flag = max_score(row) > threshold
+        if include_failure_modes:
+            flags.append(flag)
         tp += int(flag and y == 1)
         fp += int(flag and y == 0)
         tn += int(not flag and y == 0)
@@ -55,7 +87,7 @@ def evaluate(rows):
     def ratio(x, y):
         return x / y if y else None
 
-    return {
+    result = {
         "dataset": "UCI AI4I 2020 (synthetic)",
         "task": "Retrospective anomaly screening, not future failure prediction",
         "split": {"train_rows": a, "train_healthy": len(train),
@@ -68,6 +100,9 @@ def evaluate(rows):
         "f1": ratio(2*tp, 2*tp+fp+fn),
         "test_failure_prevalence": ratio(tp+fn, n-b)
     }
+    if include_failure_modes:
+        result["failure_modes"] = failure_mode_report(rows[b:], flags)
+    return result
 
 
 def main():
