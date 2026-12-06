@@ -4,18 +4,45 @@ import csv
 import json
 import sys
 from dataclasses import asdict
+from math import isfinite
 from pathlib import Path
 from .detector import BaselineDetector
 
 
 def read_rows(path, sensors):
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
-            raise ValueError(f"Missing or duplicate CSV headers in {path}")
-        if not set(sensors).issubset(reader.fieldnames):
-            raise ValueError(f"Required sensors missing in {path}")
-        yield from reader
+        reader = csv.reader(stream, strict=True)
+        try:
+            headers = next(reader, [])
+            if (not headers or any(not name.strip() for name in headers)
+                    or len(set(headers)) != len(headers)):
+                raise ValueError(f"{path}: missing, blank or duplicate CSV headers")
+            missing = set(sensors).difference(headers)
+            if missing:
+                raise ValueError(f"{path}: required sensors missing: {', '.join(sorted(missing))}")
+            seen = False
+            for values in reader:
+                if not values:
+                    continue
+                location = f"{path}:{reader.line_num}"
+                if len(values) != len(headers):
+                    raise ValueError(f"{location}: expected {len(headers)} fields, got {len(values)}")
+                row = dict(zip(headers, values))
+                readings = {}
+                for sensor in sensors:
+                    try:
+                        value = float(row[sensor])
+                    except ValueError as exc:
+                        raise ValueError(f"{location}: Missing or invalid sensor: {sensor}") from exc
+                    if not isfinite(value):
+                        raise ValueError(f"{location}: Non-finite sensor value: {sensor}")
+                    readings[sensor] = value
+                seen = True
+                yield readings
+            if not seen:
+                raise ValueError(f"{path}: no observation rows")
+        except csv.Error as exc:
+            raise ValueError(f"{path}:{reader.line_num}: malformed CSV: {exc}") from exc
 
 
 def main(argv=None):

@@ -28,3 +28,9 @@ This is an experimental learning tool. It does not account for time dependencies
 See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful next steps are labeled public dataset experiments, time-series features, and calibration/evaluation with documented splits. Contributions should include evidence, tests and reproducible instructions.
 
 The toolkit files are MIT licensed. The repository's separate legacy userscript is outside this toolkit's license scope.
+
+### CSV input validation
+
+Both CSV files must have unique, nonblank headers and at least one observation. Every record must match the header width, with finite numeric values in configured sensor columns. Physical line numbers identify malformed records (the last line for a multiline record). Empty physical rows are ignored. If a later monitoring record fails, previously emitted JSON lines are not rolled back; treat exit status 2 as a failed input.
+
+See the [roadmap](ROADMAP.md) for what is implemented and what remains unvalidated.
