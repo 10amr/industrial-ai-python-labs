@@ -16,6 +16,17 @@ Reported metrics: confusion matrix, precision, recall, F1, false-positive rate, 
 
 This is retrospective anomaly screening, not prospective failure prediction. Row-order separation reduces some leakage risks but does not establish chronological generalization across machines or sites. Thresholds, unit floors, and assumptions are documented; no performance claim is made until the script has actually been run and output reviewed. Record disappointing results too. Future work: compare against a no-alert baseline, stratify by failure mode, and evaluate on independent measured data.
 
+## Independent reproduction
+
+You can start with the dependency-free Median/MAD run above; the optional
+Random Forest comparison is not required. Check the CSV SHA-256 and compare
+the four held-out confusion-matrix counts to the recorded run below.
+
+[Report a matching or differing result](https://github.com/10amr/industrial-ai-python-labs/issues/new?template=reproduction-feedback.md).
+Include the commit or release, OS and Python version, dataset hash, and the
+four counts. Please share aggregate results only, not workplace data or
+private paths. Reproducing the synthetic benchmark is not field validation.
+
 ## Recorded run: 2026-12-06
 
 Ran the command above against the official UCI archive's `ai4i2020.csv`
