@@ -12,3 +12,7 @@ An educational repository for practical industrial sensor analysis and maintenan
 - Existing ChatGPT Arabic RTL userscript: [chatgpt-rtl-fix.user.js](chatgpt-rtl-fix.user.js) (separate legacy project, preserved).
 
 The toolkit is experimental, not a validated industrial safety or maintenance decision system. See its README for limitations and contributing instructions.
+
+## License scope
+
+The [MIT license](LICENSE) applies only to the contents of [`industrial-ai-toolkit/`](industrial-ai-toolkit/), which retains its original [license file](industrial-ai-toolkit/LICENSE). It grants no permissions for files outside that directory. The legacy Arabic RTL userscript and all other unrelated files retain their existing terms, if any. GitHub’s repository-level license label does not expand this scope.
