@@ -19,6 +19,27 @@ industrial-ai --help
 The wheel contains the toolkit only. Use the source checkout below for the
 example CSV files, benchmark scripts, and tests.
 
+**Windows PowerShell: run the four-row example without cloning.** Save
+the wheel and checksum from the release above, and save
+[healthy.csv](https://raw.githubusercontent.com/10amr/industrial-ai-python-labs/v0.1.0/industrial-ai-toolkit/examples/healthy.csv)
+and [monitoring.csv](https://raw.githubusercontent.com/10amr/industrial-ai-python-labs/v0.1.0/industrial-ai-toolkit/examples/monitoring.csv)
+alongside them. From that folder, use Python 3.10 or later:
+
+```powershell
+$wheel = 'industrial_ai_labs_toolkit-0.1.0-py3-none-any.whl'
+$expected = (Get-Content .\SHA256SUMS.txt -TotalCount 1).Split(' ')[0]
+if ((Get-FileHash $wheel -Algorithm SHA256).Hash -ne $expected) { throw 'Wheel checksum mismatch' }
+py -3 -m venv .venv-industrial-ai
+if ($LASTEXITCODE -ne 0) { throw "Could not create the virtual environment" }
+.\.venv-industrial-ai\Scripts\python.exe -m pip install --no-deps ".\$wheel"
+if ($LASTEXITCODE -ne 0) { throw "Could not install the wheel" }
+.\.venv-industrial-ai\Scripts\industrial-ai.exe --baseline .\healthy.csv --input .\monitoring.csv --sensor temperature=0.1 --sensor vibration=0.01
+```
+
+Look for `anomalous` values `false, false, true, true`. If you reproduce
+them or hit an install error, [share a short report](https://github.com/10amr/industrial-ai-python-labs/issues/new?template=reproduction-feedback.md)
+with the OS, Python version, and first failing command if applicable.
+
 **Try from source:**
 
 ```bash
