@@ -2,13 +2,20 @@
 
 Source: Matzka, S. (2020). AI4I 2020 Predictive Maintenance Dataset. UCI Machine Learning Repository. https://doi.org/10.24432/C5HS5C
 
-Download the original ai4i2020.csv from the official dataset page. The dataset is synthetic, not factory evidence. No dataset files are bundled.
-
+The dataset is synthetic, not factory evidence. No dataset files are bundled.
 From the toolkit directory:
+
 ```bash
 python -m pip install -e .
-python benchmarks/ai4i.py /path/to/ai4i2020.csv
+python benchmarks/fetch_ai4i.py ai4i2020.csv
+python benchmarks/ai4i.py ai4i2020.csv
 ```
+
+The standard-library fetch step downloads the official UCI archive, verifies
+the CSV against the recorded SHA-256, and refuses to overwrite an existing
+file. Use a new output path or skip the fetch if you already have the verified
+CSV. For offline use, download it from the official dataset page on another
+machine and compare the SHA-256 reported by the benchmark with the one below.
 
 The evaluator sorts by UDI and divides observations into 60% training, 20% calibration, and 20% held-out evaluation. Fit uses healthy training rows; calibrate on healthy calibration rows; evaluate against machine failure labels on the final block. Only physical input features are scored; IDs, quality type, failure indicators and target labels are excluded from model features. The threshold is chosen without held-out data.
 
