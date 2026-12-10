@@ -76,4 +76,6 @@ and predefine the operating point before scoring.
 
 [Report an independent reproduction](https://github.com/10amr/industrial-ai-python-labs/issues/new?template=reproduction-feedback.md)
 with the commit, operating system, Python version, recording-manifest hash,
-and confusion counts. Please share aggregate results only, not workplace data.
+and confusion counts for each decision rule you tried (TP, FP, TN, FN).
+Partial results or mismatches are welcome. Share aggregate results only,
+not workplace data.
