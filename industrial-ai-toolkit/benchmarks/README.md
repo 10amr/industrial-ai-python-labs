@@ -21,7 +21,7 @@ The evaluator sorts by UDI and divides observations into 60% training, 20% calib
 
 Reported metrics: confusion matrix, precision, recall, F1, false-positive rate, and held-out class prevalence. Undefined ratios are null. The SHA-256 hash identifies the exact input.
 
-This is retrospective anomaly screening, not prospective failure prediction. Row-order separation reduces some leakage risks but does not establish chronological generalization across machines or sites. Thresholds, unit floors, and assumptions are documented; no performance claim is made until the script has actually been run and output reviewed. Record disappointing results too. Future work: compare against a no-alert baseline, stratify by failure mode, and evaluate on independent measured data.
+This is retrospective anomaly screening, not prospective failure prediction. Row-order separation reduces some leakage risks but does not establish chronological generalization across machines or sites. Thresholds, unit floors, and assumptions are documented; no performance claim is made until the script has actually been run and output reviewed. Record disappointing results too. The [separate Bosch CNC pilot](BOSCH_CNC.md) tests the same detector on a small measured vibration subset; it does not reuse this synthetic dataset.
 
 ## Independent reproduction
 

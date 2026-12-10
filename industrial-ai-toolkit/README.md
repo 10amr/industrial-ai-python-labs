@@ -71,7 +71,7 @@ Both CSV files must have unique, nonblank headers and at least one observation. 
 
 See the [roadmap](ROADMAP.md) for what is implemented and what remains unvalidated.
 
-For a measured, reproducible example, see [AI4I benchmark and model comparison](benchmarks/README.md). The Random Forest experiment is optional and does not change the default detector or CLI.
+For a reproducible benchmark on synthetic AI4I data, see [AI4I benchmark and model comparison](benchmarks/README.md). The Random Forest experiment is optional and does not change the default detector or CLI. For measured vibration data, see the [small Bosch CNC pilot](benchmarks/BOSCH_CNC.md).
 
 ### Make a first contribution
 
