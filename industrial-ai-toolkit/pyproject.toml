@@ -11,6 +11,12 @@ requires-python = ">=3.10"
 license = {file = "LICENSE"}
 dependencies = []
 
+[project.urls]
+Documentation = "https://github.com/10amr/industrial-ai-python-labs/tree/main/industrial-ai-toolkit"
+Source = "https://github.com/10amr/industrial-ai-python-labs"
+Issues = "https://github.com/10amr/industrial-ai-python-labs/issues"
+Changelog = "https://github.com/10amr/industrial-ai-python-labs/releases"
+
 [project.scripts]
 industrial-ai = "industrial_ai.cli:main"
 
