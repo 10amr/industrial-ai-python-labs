@@ -65,6 +65,8 @@ input fingerprint across environments; floating-point roundoff can vary.
 | Healthy calibration maximum | 11.7767 | 1 | 0 | 11 | 1 |
 | No alerts | None | 0 | 0 | 11 | 2 |
 
+A [clean Windows Server 2025/Python 3.12 run](https://github.com/10amr/industrial-ai-python-labs/actions/runs/48779577046) on December 11 matched the recording fingerprint and both nontrivial confusion matrices above. This was the same pilot, not a second dataset or an independent user reproduction. Repository maintainers can rerun the standalone Windows workflow manually in GitHub Actions.
+
 The default found one annotated anomaly in each held-out period; its one
 false alert was in August. The calibration threshold missed the August anomaly.
 The sample is deliberately narrow: only two annotated anomalies from a single
