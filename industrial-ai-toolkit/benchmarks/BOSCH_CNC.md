@@ -7,7 +7,13 @@ or an evaluation across machines.
 
 ## Reproduce
 
-From the toolkit directory, using Python 3.12:
+Start in the `industrial-ai-toolkit` directory of the repository. If you
+do not have a checkout, download the [verified source ZIP](https://github.com/10amr/industrial-ai-python-labs/archive/5317e1abb153adca624833bb621f0e315a22097e.zip),
+extract it, and open the `industrial-ai-toolkit` folder inside
+`industrial-ai-python-labs-5317e1abb153adca624833bb621f0e315a22097e`. Git is not needed for this route.
+The separately published v0.1.0 wheel does not contain the benchmark.
+
+With Python 3.12 on Linux/macOS:
 
 ```bash
 python3.12 -m venv .venv-bosch
@@ -15,9 +21,15 @@ python3.12 -m venv .venv-bosch
 .venv-bosch/bin/python benchmarks/bosch_cnc.py
 ```
 
-On Windows use `py -3.12 -m venv .venv-bosch` and replace
-`.venv-bosch/bin/python` with `.\.venv-bosch\Scripts\python.exe`.
-These pinned optional dependencies were used for this run on Linux x86-64.
+On Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv-bosch
+.\.venv-bosch\Scripts\python.exe -m pip install -e . -r benchmarks/requirements-bosch-py312.txt
+.\.venv-bosch\Scripts\python.exe benchmarks/bosch_cnc.py
+```
+
+These optional dependencies were verified on Linux x86-64 and Windows.
 The toolkit itself does not depend on them.
 
 The script downloads roughly 13 MB from the public upstream repository,

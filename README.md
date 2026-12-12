@@ -8,7 +8,7 @@ An educational repository for practical industrial sensor analysis and maintenan
 
 ## Reproduce a benchmark
 
-- [Measured Bosch CNC vibration pilot](https://github.com/10amr/industrial-ai-python-labs/blob/53035b2ead8ba47265dec677096fde10a702beed/industrial-ai-toolkit/benchmarks/BOSCH_CNC.md): reproduce a small one-machine, one-operation screening test from the pinned source checkout. This benchmark is not included in the v0.1.0 wheel.
+- [Measured Bosch CNC vibration pilot](industrial-ai-toolkit/benchmarks/BOSCH_CNC.md): reproduce a small one-machine, one-operation screening test from a checkout or a pinned source ZIP. This benchmark is not included in the v0.1.0 wheel.
 - [Synthetic AI4I benchmark and model comparison](industrial-ai-toolkit/benchmarks/README.md): compare the healthy baseline against an optional Random Forest on synthetic data.
 
 ## Projects
