@@ -8,7 +8,8 @@ from pathlib import Path
 
 
 class CliTests(unittest.TestCase):
-    def run_cli(self, monitoring, baseline="temp,tag\n20,a\n20,b\n20,c\n20,d\n20,e\n"):
+    def run_cli(self, monitoring, baseline="temp,tag\n20,a\n20,b\n20,c\n20,d\n20,e\n",
+                extra=()):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             healthy = root / "healthy.csv"
@@ -18,7 +19,7 @@ class CliTests(unittest.TestCase):
             return subprocess.run(
                 [sys.executable, "-m", "industrial_ai.cli",
                  "--baseline", str(healthy), "--input", str(current),
-                 "--sensor", "temp=0.1"],
+                 "--sensor", "temp=0.1", *extra],
                 capture_output=True, text=True, check=False,
             )
 
@@ -65,6 +66,66 @@ class CliTests(unittest.TestCase):
         self.assertIn("healthy.csv:2:", result.stderr)
         self.assertIn("Non-finite sensor value: temp", result.stderr)
 
+
+    def run_timed(self, *timestamps, baseline_times=None):
+        if baseline_times is None:
+            baseline_times = [f"2026-01-01T10:00:0{i}Z" for i in range(5)]
+        baseline = "temp,ts\n" + "".join(f"20,{stamp}\n" for stamp in baseline_times)
+        monitoring = "temp,ts\n" + "".join(f"21,{stamp}\n" for stamp in timestamps)
+        return self.run_cli(monitoring, baseline, ("--timestamp-column", "ts"))
+
+    def test_timestamps_are_normalized_without_changing_scores(self):
+        result = self.run_timed("2026-01-01T11:00:05+01:00", "2026-01-01T10:00:05.001Z",
+                                "2026-01-01T10:00:05.12345Z")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([r["timestamp"] for r in rows],
+                         ["2026-01-01T10:00:05Z", "2026-01-01T10:00:05.001000Z",
+                          "2026-01-01T10:00:05.123450Z"])
+        self.assertTrue(all(r["anomalous"] for r in rows))
+        legacy = self.run_cli("temp,tag\n21,a\n")
+        self.assertNotIn("timestamp", json.loads(legacy.stdout))
+
+    def test_timestamp_overlap_uses_instants_not_text(self):
+        for stamp in ("2026-01-01T11:00:04+01:00", "2026-01-01T10:00:03Z"):
+            with self.subTest(stamp=stamp):
+                result = self.run_timed(stamp)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("monitoring.csv:2:", result.stderr)
+                self.assertIn("timestamps must increase strictly", result.stderr)
+
+    def test_timestamp_regression_within_each_file(self):
+        for result, location in (
+            (self.run_timed("2026-01-01T10:00:05Z", "2026-01-01T10:00:04Z"),
+             "monitoring.csv:3:"),
+            (self.run_timed("2026-01-01T10:00:05Z",
+                            baseline_times=["2026-01-01T10:00:03Z", "2026-01-01T10:00:02Z"]),
+             "healthy.csv:3:"),
+        ):
+            with self.subTest(location=location):
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(location, result.stderr)
+                self.assertIn("timestamps must increase strictly", result.stderr)
+
+    def test_timestamp_rejects_missing_naive_and_invalid_values(self):
+        for stamp in ("", "2026-01-01T10:00:05", "2026-02-30T10:00:05Z",
+                      "2026-01-01T10:00:05-00:00", "2026-01-01T10:00:05+01:60",
+                      "0001-01-01T00:00:00+01:00"):
+            with self.subTest(stamp=stamp):
+                result = self.run_timed(stamp)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("invalid timestamp", result.stderr)
+
+    def test_timestamp_requires_column_in_both_files(self):
+        good = "temp,ts\n" + "".join(f"20,2026-01-01T10:00:0{i}Z\n" for i in range(5))
+        bad = "temp,tag\n20,a\n"
+        for baseline, monitoring, name in ((good, bad, "monitoring.csv"),
+                                           (bad, good, "healthy.csv")):
+            with self.subTest(name=name):
+                result = self.run_cli(monitoring, baseline, ("--timestamp-column", "ts"))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(f"{name}: timestamp column missing: ts", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
