@@ -51,6 +51,23 @@ python -m unittest discover -s tests -v
 
 The example CSVs are synthetic. Expect normal flags for rows 1 and 2, a temperature anomaly in row 3 and a vibration anomaly in row 4. Each output JSON line includes individual sensor scores and an overall flag.
 
+### Example: motor current in amperes
+
+A second synthetic example uses a single current sensor, `current_a`, in amperes.
+
+```bash
+industrial-ai --baseline examples/current_healthy.csv --input examples/current_monitoring.csv --sensor current_a=0.05
+```
+
+Expected `anomalous` values, in row order: `false, true`.
+
+- Row 1 (5.1 A) is within normal variation of the healthy baseline.
+- Row 2 (7.5 A) is far above the healthy baseline (median 5.0 A) and is flagged.
+
+**Scale floor.** `current_a=0.05` sets the floor to 0.05 A. The detector divides each deviation by `max(1.4826 × MAD, floor)`, and the floor stops the scale from collapsing to zero when healthy readings are constant or heavily quantized. Choose it from your meter's resolution and the variation you consider acceptable, in amperes. Here the healthy MAD is 0.1 A, so the scale is about 0.148 A and the floor does not take effect. It would matter if every healthy reading were identical.
+
+The CSVs are fully synthetic and illustrate the method, not real motor behavior.
+
 ## How it works
 
 The score is absolute deviation from the baseline median divided by max(1.4826 × MAD, scale floor). The default threshold is 3.5. Set scale floors in each sensor's units based on its resolution and acceptable variation. Fit using known healthy data from a comparable operating regime, not the monitoring data. Five samples is an API minimum, not a recommendation for industrial deployment.
