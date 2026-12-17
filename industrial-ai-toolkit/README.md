@@ -17,7 +17,8 @@ industrial-ai --help
 ```
 
 The wheel contains the toolkit only. Use the source checkout below for the
-example CSV files, benchmark scripts, and tests.
+example CSV files, benchmark scripts, and tests. The v0.1.0 preview wheel
+**does not include `--timestamp-column`**; see the source-only option below.
 
 **Windows PowerShell: run the four-row example without cloning.** Save
 the wheel and checksum from the release above, and save
@@ -38,7 +39,7 @@ if ($LASTEXITCODE -ne 0) { throw "Could not install the wheel" }
 
 Look for `anomalous` values `false, false, true, true`. If you reproduce
 them or hit an install error, [share a short report](https://github.com/10amr/industrial-ai-python-labs/issues/new?template=reproduction-feedback.md)
-with the OS, Python version, and first failing command if applicable.
+with the OS, Python version, release tag or source commit, and first failing command if applicable.
 
 **Try from source:**
 
@@ -68,6 +69,10 @@ The toolkit files are MIT licensed. The repository's separate legacy userscript 
 ### CSV input validation
 
 Both CSV files must have unique, nonblank headers and at least one observation. Every record must match the header width, with finite numeric values in configured sensor columns. Physical line numbers identify malformed records (the last line for a multiline record). Empty physical rows are ignored. If a later monitoring record fails, previously emitted JSON lines are not rolled back; treat exit status 2 as a failed input.
+
+**Source checkout only:** `--timestamp-column` is available starting at
+[commit `d452314`](https://github.com/10amr/industrial-ai-python-labs/commit/d45231486afd34e5dd24d8cd2434e4779c00754a).
+From that commit or later on `main`, install using **Try from source** above.
 
 For a single chronologically ordered stream, add `--timestamp-column ts` to validate the `ts` column in both files. Use ISO 8601 timestamps with seconds, up to six fractional digits, and a known offset, e.g. `2026-01-01T15:00:00+05:00` or `2026-01-01T10:00:00Z`. The CLI rejects missing or invalid timestamps, duplicates (including the same instant expressed with different offsets), and out-of-order rows. The first monitoring observation must be strictly later than the last baseline observation. Monitoring JSON includes a UTC `timestamp` when this option is enabled; without it the output is unchanged.
 
