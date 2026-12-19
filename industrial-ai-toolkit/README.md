@@ -71,7 +71,17 @@ Both CSV files must have unique, nonblank headers and at least one observation. 
 
 For a single chronologically ordered stream, add `--timestamp-column ts` to validate the `ts` column in both files. Use ISO 8601 timestamps with seconds, up to six fractional digits, and a known offset, e.g. `2026-01-01T15:00:00+05:00` or `2026-01-01T10:00:00Z`. The CLI rejects missing or invalid timestamps, duplicates (including the same instant expressed with different offsets), and out-of-order rows. The first monitoring observation must be strictly later than the last baseline observation. Monitoring JSON includes a UTC `timestamp` when this option is enabled; without it the output is unchanged.
 
-This check does not infer a sampling interval, fill gaps, build windows, or establish that your files are statistically independent. Missing or non-finite sensor values still fail validation.
+For a continuous stream with a known sampling tolerance, optionally add
+`--max-gap-seconds 1.5` alongside `--timestamp-column ts` (current source,
+not the v0.1.0 preview wheel). The limit is a positive decimal in seconds
+with up to six fractional digits, using a leading digit (for example
+`0.25`). A gap equal to the limit is allowed. Larger gaps fail at the
+later row, including across the baseline/monitoring boundary. Leave the
+option off for deliberately separated collection periods.
+
+These checks do not infer a sampling interval, fill gaps, build windows,
+or establish that your files are statistically independent. Missing or
+non-finite sensor values still fail validation.
 
 See the [roadmap](ROADMAP.md) for what is implemented and what remains unvalidated.
 

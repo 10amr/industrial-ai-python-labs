@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from math import isfinite
 from pathlib import Path
 from .detector import BaselineDetector
@@ -17,11 +17,28 @@ _TIMESTAMP = re.compile(
 )
 
 
+def parse_max_gap(text):
+    """Parse a positive decimal duration with the precision of the timestamps."""
+    match = re.fullmatch(r"([0-9]+)(?:\.([0-9]{1,6}))?", text)
+    if match is None:
+        raise ValueError("--max-gap-seconds must be a positive decimal with up to six fractional digits")
+    seconds, fraction = match.groups()
+    try:
+        duration = timedelta(seconds=int(seconds),
+                             microseconds=int((fraction or "").ljust(6, "0")))
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("--max-gap-seconds is too large") from exc
+    if not duration:
+        raise ValueError("--max-gap-seconds must be greater than zero")
+    return duration
+
+
 class TimestampOrder:
     """Track one chronological stream across the baseline/input boundary."""
 
-    def __init__(self, column):
+    def __init__(self, column, max_gap=None):
         self.column = column
+        self.max_gap = max_gap
         self.last = None
 
     def observe(self, text, location):
@@ -44,6 +61,12 @@ class TimestampOrder:
             raise ValueError(
                 f"{location}: timestamps must increase strictly across "
                 "baseline and monitoring rows"
+            )
+        if (self.last is not None and self.max_gap is not None
+                and value - self.last > self.max_gap):
+            raise ValueError(
+                f"{location}: timestamp gap {value - self.last} exceeds "
+                f"--max-gap-seconds limit ({self.max_gap}); no observations were filled"
             )
         self.last = value
 
@@ -97,6 +120,8 @@ def main(argv=None):
     parser.add_argument("--threshold", type=float, default=3.5)
     parser.add_argument("--timestamp-column", metavar="COLUMN",
                         help="Require strictly increasing, timezone-aware timestamps")
+    parser.add_argument("--max-gap-seconds", metavar="SECONDS",
+                        help="Reject larger consecutive gaps in a continuous timestamped stream")
     args = parser.parse_args(argv)
     try:
         floors = {}
@@ -107,11 +132,16 @@ def main(argv=None):
             floors[name] = float(floor)
         if Path(args.baseline).resolve() == Path(args.input).resolve():
             raise ValueError("Use separate baseline and monitoring files")
+        max_gap = None
+        if args.max_gap_seconds is not None:
+            if args.timestamp_column is None:
+                raise ValueError("--max-gap-seconds requires --timestamp-column")
+            max_gap = parse_max_gap(args.max_gap_seconds)
         timestamps = None
         if args.timestamp_column is not None:
             if not args.timestamp_column.strip() or args.timestamp_column in floors:
                 raise ValueError("Timestamp column must be nonblank and distinct from sensors")
-            timestamps = TimestampOrder(args.timestamp_column)
+            timestamps = TimestampOrder(args.timestamp_column, max_gap)
         detector = BaselineDetector(floors, floors, args.threshold)
         detector.fit(read_rows(args.baseline, floors, timestamps))
         for index, row in enumerate(read_rows(args.input, floors, timestamps), start=1):
