@@ -67,12 +67,12 @@ class CliTests(unittest.TestCase):
         self.assertIn("Non-finite sensor value: temp", result.stderr)
 
 
-    def run_timed(self, *timestamps, baseline_times=None):
+    def run_timed(self, *timestamps, baseline_times=None, extra=()):
         if baseline_times is None:
             baseline_times = [f"2026-01-01T10:00:0{i}Z" for i in range(5)]
         baseline = "temp,ts\n" + "".join(f"20,{stamp}\n" for stamp in baseline_times)
         monitoring = "temp,ts\n" + "".join(f"21,{stamp}\n" for stamp in timestamps)
-        return self.run_cli(monitoring, baseline, ("--timestamp-column", "ts"))
+        return self.run_cli(monitoring, baseline, ("--timestamp-column", "ts", *extra))
 
     def test_timestamps_are_normalized_without_changing_scores(self):
         result = self.run_timed("2026-01-01T11:00:05+01:00", "2026-01-01T10:00:05.001Z",
@@ -126,6 +126,47 @@ class CliTests(unittest.TestCase):
                 result = self.run_cli(monitoring, baseline, ("--timestamp-column", "ts"))
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(f"{name}: timestamp column missing: ts", result.stderr)
+
+    def test_explicit_gap_boundaries_and_partial_output(self):
+        result = self.run_timed("2026-01-01T11:00:05+01:00",
+                                "2026-01-01T10:00:06.000001Z",
+                                extra=("--max-gap-seconds", "1.000000"))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertEqual(json.loads(result.stdout)["timestamp"], "2026-01-01T10:00:05Z")
+        self.assertIn("monitoring.csv:3:", result.stderr)
+        self.assertIn("exceeds --max-gap-seconds limit", result.stderr)
+
+    def test_explicit_gap_applies_in_baseline_and_between_files(self):
+        for result, location in (
+            (self.run_timed("2026-01-01T10:00:06Z", extra=("--max-gap-seconds", "1")),
+             "monitoring.csv:2:"),
+            (self.run_timed("2026-01-01T10:00:05Z",
+                            baseline_times=["2026-01-01T10:00:00Z", "2026-01-01T10:00:02Z"],
+                            extra=("--max-gap-seconds", "1")), "healthy.csv:3:"),
+        ):
+            with self.subTest(location=location):
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(location, result.stderr)
+                self.assertIn("exceeds --max-gap-seconds limit", result.stderr)
+
+    def test_explicit_gap_requires_timestamp_and_positive_decimal(self):
+        result = self.run_cli("temp,tag\n21,a\n", extra=("--max-gap-seconds", "1"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("requires --timestamp-column", result.stderr)
+        for limit in ("0", "0.000000", "-1", "nan", "inf", "1e-3", "0.0000001", "9" * 50):
+            with self.subTest(limit=limit):
+                result = self.run_timed("2026-01-01T10:00:05Z",
+                                        extra=("--max-gap-seconds", limit))
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("--max-gap-seconds", result.stderr)
+
+    def test_default_does_not_infer_a_maximum_gap(self):
+        result = self.run_timed("2026-01-02T10:00:05Z")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
