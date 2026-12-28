@@ -18,7 +18,7 @@ industrial-ai --help
 
 The wheel contains the toolkit only. Use the source checkout below for the
 example CSV files, benchmark scripts, and tests. The v0.1.0 preview wheel
-**does not include `--timestamp-column` or `--max-gap-seconds`**. Those options are available in this 0.2.0rc1 candidate when installed from its matching source or wheel.
+**does not include `--timestamp-column` or `--max-gap-seconds`**. Those options are available in this local 0.2.0rc4 candidate when installed from its matching source or wheel. This candidate is not released.
 
 **Windows PowerShell: run the four-row example without cloning.** Save
 the wheel and checksum from the release above, and save
@@ -52,6 +52,25 @@ python -m unittest discover -s tests -v
 
 The example CSVs are synthetic. Expect normal flags for rows 1 and 2, a temperature anomaly in row 3 and a vibration anomaly in row 4. Each output JSON line includes individual sensor scores and an overall flag.
 
+### Timestamped example (candidate source only)
+
+After installing **matching candidate source** using the preceding steps, run
+from the toolkit directory (the v0.1.0 wheel does not support either flag):
+
+```bash
+industrial-ai --baseline examples/timed_healthy.csv --input examples/timed_monitoring.csv --sensor temp=0.1 --timestamp-column ts --max-gap-seconds 1
+```
+
+The example files are synthetic. Expect two JSON lines, both anomalous, with
+UTC timestamps `2026-01-01T10:00:05Z` and `2026-01-01T10:00:06Z`,
+each with score 10. The one-second gap between files and the one-second gap
+between monitoring rows are accepted. To see the failure case, copy the
+monitoring file, change its last timestamp to
+`2026-01-01T10:00:06.000001Z`, and point `--input` at the copy.
+Expect exit status 2 and a line-3 diagnostic, after the first valid JSON
+line. Treat partial output as failed input; no missing observations are filled.
+This is a validation example, not industrial calibration or forecast evidence.
+
 ## How it works
 
 The score is absolute deviation from the baseline median divided by max(1.4826 × MAD, scale floor). The default threshold is 3.5. Set scale floors in each sensor's units based on its resolution and acceptable variation. Fit using known healthy data from a comparable operating regime, not the monitoring data. Five samples is an API minimum, not a recommendation for industrial deployment.
@@ -68,16 +87,18 @@ The toolkit files are MIT licensed. The repository's separate legacy userscript 
 
 ### CSV input validation
 
+Use distinct baseline and monitoring files; aliases of the same physical file (including hard links) are rejected. This does not detect copied or statistically overlapping data.
+
 Both CSV files must have unique, nonblank headers and at least one observation. Every record must match the header width, with finite numeric values in configured sensor columns. Physical line numbers identify malformed records (the last line for a multiline record). Empty physical rows are ignored. If a later monitoring record fails, previously emitted JSON lines are not rolled back; treat exit status 2 as a failed input.
 
 **Version note:** `--timestamp-column` is available in source starting at
 [commit `d452314`](https://github.com/10amr/industrial-ai-python-labs/commit/d45231486afd34e5dd24d8cd2434e4779c00754a).
-From that commit or later on `main`, install using **Try from source** above.
+Timestamp checking alone is in main from that commit. The gap option and same-file-alias check require the newer candidate; do not assume main includes them.
 
 For a single chronologically ordered stream, add `--timestamp-column ts` to validate the `ts` column in both files. Use ISO 8601 timestamps with seconds, up to six fractional digits, and a known offset, e.g. `2026-01-01T15:00:00+05:00` or `2026-01-01T10:00:00Z`. The CLI rejects missing or invalid timestamps, duplicates (including the same instant expressed with different offsets), and out-of-order rows. The first monitoring observation must be strictly later than the last baseline observation. Monitoring JSON includes a UTC `timestamp` when this option is enabled; without it the output is unchanged.
 
 For a continuous stream with a known sampling tolerance, optionally add
-`--max-gap-seconds 1.5` alongside `--timestamp-column ts` (0.2.0rc1 candidate, not the v0.1.0 preview wheel). The limit is a positive decimal in seconds
+`--max-gap-seconds 1.5` alongside `--timestamp-column ts` (0.2.0rc4 candidate, not the v0.1.0 preview wheel). The limit is a positive decimal in seconds
 with up to six fractional digits, using a leading digit (for example
 `0.25`). A gap equal to the limit is allowed. Larger gaps fail at the
 later row, including across the baseline/monitoring boundary. Leave the

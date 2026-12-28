@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,71 @@ class CliTests(unittest.TestCase):
                  "--sensor", "temp=0.1", *extra],
                 capture_output=True, text=True, check=False,
             )
+
+    def test_rejects_hardlinked_baseline_and_monitoring(self):
+        with tempfile.TemporaryDirectory() as work:
+            healthy = Path(work) / "healthy.csv"
+            current = Path(work) / "monitoring.csv"
+            healthy.write_text("temp\n20\n20\n20\n20\n20\n", encoding="utf-8")
+            try:
+                os.link(healthy, current)
+            except OSError as exc:
+                self.skipTest(f"hard links unavailable in test filesystem: {exc}")
+            command = [sys.executable, "-m", "industrial_ai.cli",
+                       "--baseline", str(healthy), "--input", str(current),
+                       "--sensor", "temp=0.1"]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("Use separate baseline and monitoring files", result.stderr)
+            # Distinct files can legitimately have identical sensor values.
+            current.unlink()
+            current.write_bytes(healthy.read_bytes())
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(result.stdout.splitlines()), 5)
+
+    def test_path_aliases_and_missing_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            healthy = root / "healthy.csv"
+            healthy.write_text("temp\n20\n20\n20\n20\n20\n", encoding="utf-8")
+            aliases = [healthy, root / "." / healthy.name]
+            link = root / "symlink.csv"
+            try:
+                link.symlink_to(healthy.name)
+            except OSError:
+                pass  # Some Windows hosts restrict symlink creation.
+            else:
+                aliases.append(link)
+            for alias in aliases:
+                with self.subTest(alias=alias):
+                    result = subprocess.run(
+                        [sys.executable, "-m", "industrial_ai.cli",
+                         "--baseline", str(healthy), "--input", str(alias),
+                         "--sensor", "temp=0.1"], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Use separate baseline and monitoring files", result.stderr)
+            missing = root / "missing.csv"
+            loop = root / "loop.csv"
+            invalid = [missing]
+            try:
+                loop.symlink_to(loop.name)
+            except OSError:
+                pass
+            else:
+                invalid.append(loop)
+            for path in invalid:
+                with self.subTest(path=path):
+                    result = subprocess.run(
+                        [sys.executable, "-m", "industrial_ai.cli",
+                         "--baseline", str(healthy), "--input", str(path),
+                         "--sensor", "temp=0.1"], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Error:", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
 
     def test_valid_multiline_metadata(self):
         result = self.run_cli('temp,tag\n20,"one\ntwo"\n21,other\n')

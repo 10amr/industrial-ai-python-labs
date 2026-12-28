@@ -77,5 +77,28 @@ with tempfile.TemporaryDirectory(prefix="toolkit smoke ") as work:
                 and "timed.csv:2:" in failed.stderr and diagnostic in failed.stderr,
                 f"expected {label} at timed.csv:2 with no output ({failed.stderr.strip()})")
     print("cross-file UTC duplicate, backwards time, and excessive gap rejected: PASS")
+    # Installation gate: same physical file must fail without timestamps.
+    alias = root / "fit_alias.csv"
+    os.link(root / "fit.csv", alias)
+    alias_command = [cli, "--baseline", "fit.csv", "--input", "fit_alias.csv",
+                     "--sensor", "temp=0.1"]
+    rejected = run(alias_command, check=False)
+    require(rejected.returncode == 2 and not rejected.stdout
+            and "Use separate baseline and monitoring files" in rejected.stderr,
+            f"hardlink identity check failed: {rejected.stderr.strip()}")
+    alias.unlink()
+    shutil.copyfile(root / "fit.csv", alias)
+    copy = run(alias_command)
+    require(len(copy.stdout.splitlines()) == 5, "distinct identical CSVs rejected")
+    # Use the actual documented example files rather than regenerated data.
+    for name in ("timed_healthy.csv", "timed_monitoring.csv"):
+        shutil.copyfile(fixtures / name, root / name)
+    documented = run([cli, "--baseline", "timed_healthy.csv", "--input", "timed_monitoring.csv",
+                      "--sensor", "temp=0.1", "--timestamp-column", "ts", "--max-gap-seconds", "1"])
+    rows = [json.loads(line) for line in documented.stdout.splitlines()]
+    require([r["timestamp"] for r in rows] == ["2026-01-01T10:00:05Z", "2026-01-01T10:00:06Z"]
+            and all(r["anomalous"] and r["sensors"][0]["score"] == 10 for r in rows),
+            "documented timestamp example differs")
+    print("installed alias guard and documented fixture: PASS")
     print(f"{sys.platform} {sys.version.split()[0]} | {version} | {digest}")
     print("legacy flags, UTC exact boundary, one-microsecond rejection and partial output: PASS")

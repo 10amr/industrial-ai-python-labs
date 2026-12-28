@@ -130,7 +130,8 @@ def main(argv=None):
             if not name or name in floors:
                 raise ValueError("Sensor names must be nonempty and unique")
             floors[name] = float(floor)
-        if Path(args.baseline).resolve() == Path(args.input).resolve():
+        baseline_path, input_path = Path(args.baseline), Path(args.input)
+        if baseline_path.samefile(input_path):
             raise ValueError("Use separate baseline and monitoring files")
         max_gap = None
         if args.max_gap_seconds is not None:
