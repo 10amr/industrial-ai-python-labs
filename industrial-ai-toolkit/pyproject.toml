@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "industrial-ai-labs-toolkit"
-version = "0.2.0rc4"
+version = "0.2.0rc9"
 description = "Educational robust sensor anomaly detection for industrial maintenance"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,6 +20,7 @@ Changelog = "https://github.com/10amr/industrial-ai-python-labs/releases"
 
 [project.scripts]
 industrial-ai = "industrial_ai.cli:main"
+industrial-ai-validate = "industrial_ai.validate:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

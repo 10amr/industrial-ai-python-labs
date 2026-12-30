@@ -1,0 +1,5 @@
+include CHANGELOG.md CONTRIBUTING.md MAINTAINER_HANDOFF.md ROADMAP.md
+recursive-include examples *.csv *.md
+recursive-include benchmarks *.py *.md *.txt
+global-exclude *.pyc
+global-exclude __pycache__

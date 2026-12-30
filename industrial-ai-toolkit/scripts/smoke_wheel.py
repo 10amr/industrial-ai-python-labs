@@ -36,8 +36,10 @@ with tempfile.TemporaryDirectory(prefix="toolkit smoke ") as work:
     py = scripts / ("python.exe" if os.name == "nt" else "python")
     cli = scripts / ("industrial-ai.exe" if os.name == "nt" else "industrial-ai")
 
+    validator = scripts / ("industrial-ai-validate.exe" if os.name == "nt" else "industrial-ai-validate")
+
     def run(argv, *, check=True):
-        return subprocess.run(argv, cwd=root, env=env, text=True, capture_output=True, check=check)
+        return subprocess.run(argv, cwd=root, env=env, text=True, capture_output=True, check=check, timeout=60)
 
     run([py, "-m", "pip", "install", "--no-index", "--no-deps", wheel])
     run([py, "-m", "pip", "check"])
@@ -100,5 +102,39 @@ with tempfile.TemporaryDirectory(prefix="toolkit smoke ") as work:
             and all(r["anomalous"] and r["sensors"][0]["score"] == 10 for r in rows),
             "documented timestamp example differs")
     print("installed alias guard and documented fixture: PASS")
+    # Exercise the installed validator, independently known count, and output publication.
+    score_cmd = [cli, "--baseline", "healthy.csv", "--input", "monitoring.csv",
+                 "--sensor", "temperature=0.1", "--sensor", "vibration=0.01"]
+    published = root / "complete output.jsonl"
+    run(score_cmd + ["--output", published])
+    require(published.read_text(encoding="utf-8").splitlines() == legacy.stdout.splitlines(),
+            "atomic output changed successful JSONL")
+    check_cmd = [validator, "--input", published, "--expected-rows", "4", "--threshold", "3.5",
+                 "--max-jsonl-line-chars", "4096"]
+    validated = run(check_cmd)
+    summary = json.loads(validated.stdout)
+    require(summary["rows"] == 4 and summary["anomalous_rows"] == 2,
+            "validator summary differs")
+    untouched = published.read_bytes()
+    rejected = run(score_cmd + ["--output", published], check=False)
+    require(rejected.returncode == 2 and published.read_bytes() == untouched,
+            "existing output was changed")
+    truncated = root / "truncated.jsonl"
+    truncated.write_text("\n".join(legacy.stdout.splitlines()[:-1]) + "\n", encoding="utf-8")
+    rejected = run([validator, "--input", truncated, "--expected-rows", "4"], check=False)
+    require(rejected.returncode == 2 and not rejected.stdout, "truncated output accepted")
+    padded = root / "padded.jsonl"
+    padded.write_text(legacy.stdout.splitlines()[0] + " " * 4097 + "\n", encoding="utf-8")
+    rejected = run([validator, "--input", padded, "--max-jsonl-line-chars", "4096"], check=False)
+    require(rejected.returncode == 2 and "character budget" in rejected.stderr and not rejected.stdout,
+            "validator ignored line budget")
+    (root / "fit-nul.csv").write_bytes(b"temp,notes\n" + b"20,ok\n"*5)
+    (root / "monitor-nul.csv").write_bytes(b"temp,notes\n20,ok\n21,damaged\x00field\n")
+    bad_dest = root / "invalid output.jsonl"
+    rejected = run([cli, "--baseline", "fit-nul.csv", "--input", "monitor-nul.csv",
+                    "--sensor", "temp=0.1", "--output", bad_dest], check=False)
+    require(rejected.returncode == 2 and "NUL character" in rejected.stderr and not bad_dest.exists()
+            and not list(root.glob(".industrial-ai-*")), "NUL input not rejected atomically")
+    print("installed validator, bounded JSONL, exact count, atomic output, NUL input: PASS")
     print(f"{sys.platform} {sys.version.split()[0]} | {version} | {digest}")
     print("legacy flags, UTC exact boundary, one-microsecond rejection and partial output: PASS")
