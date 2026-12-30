@@ -160,7 +160,8 @@ class Inputs(unittest.TestCase):
                 try:
                     r = self.run_cli("--output", str(self.dest))
                     self.assertEqual(r.returncode, 2, r.stderr)
-                    self.assertIn("NUL character in CSV header", r.stderr)
+                    # Python 3.10 rejects NUL in csv.reader before our field checks.
+                    self.assertRegex(r.stderr, r"NUL character in CSV header|malformed CSV: line contains NUL")
                     self.assertFalse(self.dest.exists())
                 finally:
                     path.write_bytes(original)
@@ -171,7 +172,7 @@ class Inputs(unittest.TestCase):
             with self.subTest(extra=extra):
                 r = self.run_cli(*extra)
                 self.assertEqual(r.returncode, 2, r.stderr)
-                self.assertIn("NUL character in CSV record", r.stderr)
+                self.assertRegex(r.stderr, r"NUL character in CSV record|malformed CSV: line contains NUL")
                 self.assertEqual(len(r.stdout.splitlines()), 1)
                 r = self.run_cli(*extra, "--output", str(self.dest))
                 self.assertEqual(r.returncode, 2, r.stderr)

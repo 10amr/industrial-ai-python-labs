@@ -133,7 +133,10 @@ with tempfile.TemporaryDirectory(prefix="toolkit smoke ") as work:
     bad_dest = root / "invalid output.jsonl"
     rejected = run([cli, "--baseline", "fit-nul.csv", "--input", "monitor-nul.csv",
                     "--sensor", "temp=0.1", "--output", bad_dest], check=False)
-    require(rejected.returncode == 2 and "NUL character" in rejected.stderr and not bad_dest.exists()
+    require(rejected.returncode == 2
+            and ("NUL character in CSV record" in rejected.stderr
+                 or "malformed CSV: line contains NUL" in rejected.stderr)
+            and not bad_dest.exists()
             and not list(root.glob(".industrial-ai-*")), "NUL input not rejected atomically")
     print("installed validator, bounded JSONL, exact count, atomic output, NUL input: PASS")
     print(f"{sys.platform} {sys.version.split()[0]} | {version} | {digest}")
